@@ -1,10 +1,10 @@
-# Déploiement sur l'hébergement mutualisé OVH (offre Pro), par SSH (rsync), à chaque push sur main.
-# Secrets à créer dans GitHub (Settings > Secrets and variables > Actions) :
-#   FTP_SERVER     ftp.cluster130.hosting.ovh.net
-#   FTP_USERNAME   le login FTP OVH (onglet FTP - SSH de l'hébergement)
-#   FTP_PASSWORD   le mot de passe de ce login
-#   FTP_SERVER_DIR dossier du site sur l'hébergement, terminé par / (multi/ ou onepage/)
-# OVH n'accepte pas le FTPS ; on passe par SSH (offre Pro), avec les mêmes identifiants que le FTP.
+# Déploiement sur l'hébergement mutualisé OVH (offre Pro), par rsync sur SSH, à chaque push sur main.
+# Secrets GitHub (Settings > Secrets and variables > Actions) :
+#   FTP_SERVER      ftp.cluster130.hosting.ovh.net
+#   FTP_USERNAME    le login FTP/SSH OVH
+#   FTP_SERVER_DIR  dossier du site sur l'hébergement, terminé par / (multi/ ou onepage/)
+#   SSH_PRIVATE_KEY clé privée de déploiement ; sa clé publique est dans ~/.ssh/authorized_keys
+#                   sur l'hébergement (commentaire « github-actions-deploy-maquettes »)
 name: Déploiement OVH
 
 on:
@@ -26,11 +26,13 @@ jobs:
         env:
           SERVER: ${{ secrets.FTP_SERVER }}
           USERNAME: ${{ secrets.FTP_USERNAME }}
-          SSHPASS: ${{ secrets.FTP_PASSWORD }}
           SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
-          sshpass -e rsync -rlvz --delay-updates \
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          rsync -rlvz --delay-updates \
             --exclude ".git*" --exclude ".github/" --exclude "README.md" \
-            -e "ssh -o StrictHostKeyChecking=accept-new -o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no" \
+            -e "ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
             ./ "$USERNAME@$SERVER:$SERVER_DIR"
