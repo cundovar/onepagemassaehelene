@@ -124,8 +124,6 @@ ul { padding: 0; list-style: none; }
 }
 .btn--gold { background: var(--gold); color: var(--on-gold); }
 .btn--gold:hover { background: #c49f2c; }
-.btn--red { background: #b3261e; color: #ffffff; }
-.btn--red:hover { background: #8f1d17; }
 .btn--outline { border-color: var(--sage); color: var(--text); height: 47px; }
 .btn--outline:hover { background: var(--sage); color: var(--on-band); }
 
@@ -268,7 +266,7 @@ ul { padding: 0; list-style: none; }
   align-items: center;
   justify-content: center;
   text-align: center;
-  background: url("images/hero-foret.webp") center / cover no-repeat;
+  background: url("images/3a890511d63ceaa229fc1cec78fd4391.jpg") center / cover no-repeat;
   color: #f3ecdf;
 }
 .hero::before { content: ""; position: absolute; inset: 0; background: rgba(28, 19, 16, .55); }
