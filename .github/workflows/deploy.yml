@@ -1,10 +1,10 @@
-# Déploiement sur l'hébergement mutualisé OVH (offre Pro), par SFTP, à chaque push sur main.
+# Déploiement sur l'hébergement mutualisé OVH (offre Pro), par SSH (rsync), à chaque push sur main.
 # Secrets à créer dans GitHub (Settings > Secrets and variables > Actions) :
 #   FTP_SERVER     ftp.cluster130.hosting.ovh.net
 #   FTP_USERNAME   le login FTP OVH (onglet FTP - SSH de l'hébergement)
 #   FTP_PASSWORD   le mot de passe de ce login
 #   FTP_SERVER_DIR dossier du site sur l'hébergement, terminé par / (multi/ ou onepage/)
-# OVH n'accepte pas le FTPS ; le SFTP chiffre la connexion.
+# OVH n'accepte pas le FTPS ; on passe par SSH (offre Pro), avec les mêmes identifiants que le FTP.
 name: Déploiement OVH
 
 on:
@@ -22,20 +22,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Installer lftp
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
-
-      - name: Envoi SFTP vers OVH
+      - name: Envoi vers OVH (rsync sur SSH)
         env:
           SERVER: ${{ secrets.FTP_SERVER }}
           USERNAME: ${{ secrets.FTP_USERNAME }}
-          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SSHPASS: ${{ secrets.FTP_PASSWORD }}
           SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
         run: |
-          lftp -u "$USERNAME" --env-password "sftp://$SERVER" -e "
-            set sftp:auto-confirm yes;
-            set net:max-retries 2;
-            mirror --reverse --verbose --only-newer \
-              --exclude-glob .git* --exclude-glob .github/ --exclude-glob README.md \
-              ./ $SERVER_DIR;
-            bye"
+          sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+          sshpass -e rsync -rlvz --delay-updates \
+            --exclude ".git*" --exclude ".github/" --exclude "README.md" \
+            -e "ssh -o StrictHostKeyChecking=accept-new -o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no" \
+            ./ "$USERNAME@$SERVER:$SERVER_DIR"
